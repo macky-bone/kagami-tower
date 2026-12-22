@@ -45,7 +45,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor
   #how{margin:8px 0 0;font-size:15px}#title{margin:10px 0 16px;font-size:18px;font-weight:900}
   #card button{background:var(--red);color:#fff;border-radius:26px;padding:0 30px;min-height:52px;font-size:18px;font-weight:900}
   </style>
-  <div id="end" hidden><div id="card" role="dialog" aria-label="結果"><h2 id="h"></h2><p id="pts"></p><p id="how"></p><p id="title"></p><div class="row"><button id="shot">写真を撮る</button><button id="again">もう一回</button></div></div></div>
+  <div id="end" hidden><div id="card" role="dialog" aria-label="結果"><h2 id="h"></h2><p id="pts"></p><p id="how"></p><p id="title"></p><div class="row"><button id="shot">写真を撮る</button><button id="again">もう一回</button></div><button id="help">遊び方を見る</button></div></div>
   <style>
   #card .row{display:flex;gap:10px;justify-content:center}
   #card .row button{padding:0 18px;font-size:17px;flex:0 1 auto}
@@ -72,6 +72,34 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor
 #mikan:disabled{background:var(--deep);color:#f3c9b8;cursor:default}
 @media(max-width:420px){#bar button{padding:0 10px;font-size:15px}}
 </style>
+<style>
+#rule{position:fixed;inset:0;z-index:6;background:rgba(90,20,15,.72);display:grid;place-items:center;padding:14px;overflow:auto}
+#rule>div{background:var(--paper);border-radius:14px;width:min(430px,100%);padding:20px 22px;box-shadow:0 8px 0 rgba(58,22,20,.45)}
+#rule h1{margin:0;text-align:center;font:400 clamp(30px,8.5vw,38px)/1.2 "Yusei Magic","Zen Maru Gothic",sans-serif;color:var(--red)}
+#rule .lead{margin:4px 0 12px;text-align:center;font-weight:900}
+#rule ol{margin:0;padding:0;list-style:none;counter-reset:n;display:grid;gap:12px}
+#rule li{counter-increment:n;display:grid;grid-template-columns:32px 1fr;gap:10px;align-items:start;font-size:15px}
+#rule li::before{content:counter(n);width:32px;height:32px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-weight:900}
+#rule b{color:var(--red)}
+#rule svg{display:block;width:150px;margin:0 auto 10px}
+#rule .mk{animation:mk 2.6s infinite}
+@keyframes mk{0%{transform:translateY(-34px);opacity:0}12%{opacity:1}34%{transform:none}39%{transform:translateY(-4px)}44%,100%{transform:none;opacity:1}}
+#begin{display:block;width:100%;margin-top:18px;background:var(--red);color:#fff;border-radius:28px;min-height:56px;font-size:19px;font-weight:900}
+#card #help{background:none;color:var(--ink);text-decoration:underline;font-size:14px;min-height:44px;padding:0 10px;margin:4px 0 -10px}
+@media(max-height:620px){#rule svg{width:105px;margin-bottom:4px}#rule>div{padding:14px 20px}#rule ol{gap:7px}#begin{margin-top:11px;min-height:48px}}
+</style>
+<div id="rule"><div role="dialog" aria-label="遊び方">
+  <svg viewBox="0 0 150 104" aria-hidden="true"><path d="M22 90H128V98H22Z" fill="#d0a566"/><rect x="18" y="84" width="114" height="9" rx="2" fill="#f3d9a8"/><rect x="32" y="54" width="86" height="31" rx="15" fill="#fff" stroke="#c9a88a" stroke-width="1.5"/><rect x="45" y="30" width="60" height="25" rx="12" fill="#fff" stroke="#c9a88a" stroke-width="1.5"/><g fill="#4a2620"><circle cx="66" cy="68" r="2.2"/><circle cx="84" cy="68" r="2.2"/><circle cx="69" cy="41" r="2"/><circle cx="81" cy="41" r="2"/></g><path d="M71 72Q75 76 79 72M72 45Q75 48 78 45" fill="none" stroke="#4a2620" stroke-width="2" stroke-linecap="round"/><g class="mk"><rect x="61" y="8" width="28" height="23" rx="11" fill="#f58a1f"/><path d="M75 9Q79 0 91 3Q86 10 75 9Z" fill="#3f8f4f"/><circle cx="71" cy="19" r="1.7" fill="#4a2620"/><circle cx="79" cy="19" r="1.7" fill="#4a2620"/></g></svg>
+  <h1>鏡もちタワー</h1>
+  <p class="lead">高く積んで、みかんをのせたら完成！</p>
+  <ol>
+    <li><span>鶴が運ぶお餅を、<b>タップ</b>で落として積みます。大きさは毎回ランダム。パソコンはSpaceキーでもOK。</span></li>
+    <li><span>2段以上積んだら、好きなところで<b>「みかんをのせて仕上げる」</b>を押して、みかんを落とします。</span></li>
+    <li><span>みかんがのってから<b>5秒</b>くずれなければクリア。点数が<b>2倍</b>になります。</span></li>
+    <li><span>お餅かみかんが床に落ちたら、そこで終わり！</span></li>
+  </ol>
+  <button id="begin">はじめる</button>
+</div></div>
 <div id="bar"><button id="drop">落とす</button><button id="mikan" disabled>あと2段でみかん</button></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
@@ -107,7 +135,7 @@ function next(){state='aim';hang=piece(pile.length,wantMikan);swingT=0;dir=Math.
 const speed=()=>1.45+Math.min(1.35,pile.length*.075);
 const hangX=()=>Math.sin(swingT*speed()-Math.PI/2)*dir*142;
 function drop(){
- if(state!=='aim')return;
+ if(state!=='aim'||!$('rule').hidden)return;
  const g=hang,b=Bodies.fromVertices(hangX(),hy,[outline(g.w,g.h,6)],{friction:1,frictionStatic:1.6,frictionAir:.006,restitution:0,density:.001,slop:.03});
  b.g=g;g.sq=0;pile.push(b);Composite.add(eng.world,b);hang=null;state='fall';t0=clock;calmTicks=0;buttons();
 }
@@ -293,9 +321,11 @@ $('mikan').onclick=()=>{if(state!=='aim'||pile.length<2)return;wantMikan=!hang.m
 $('again').onclick=()=>{reset();cv.focus({preventScroll:true})};
 $('sound').onclick=()=>{sound=!sound;$('sound').textContent='音：'+(sound?'あり':'なし');keep('kagami-sound',sound?'1':'0')};
 $('sound').textContent='音：'+(sound?'あり':'なし');
-addEventListener('keydown',e=>{if((e.code==='Space'||e.key==='Enter')&&!e.repeat&&!e.target.closest?.('button')){e.preventDefault();drop()}});
+addEventListener('keydown',e=>{if(!$('rule').hidden){if(!e.repeat&&(e.code==='Space'||e.key==='Enter')){e.preventDefault();$('begin').click()}return}if((e.code==='Space'||e.key==='Enter')&&!e.repeat&&!e.target.closest?.('button')){e.preventDefault();drop()}});
 reset();requestAnimationFrame(frame);
-setTimeout(()=>{if(!pile.length)say('タップで落とす')},500);
+$('begin').focus({preventScroll:true});
+$('begin').onclick=()=>{$('rule').hidden=true;au();if(state==='aim'){cv.focus({preventScroll:true});if(!pile.length)say('タップで落とす')}else $('again').focus({preventScroll:true})};
+$('help').onclick=()=>{$('begin').textContent='とじる';$('rule').hidden=false;$('begin').focus({preventScroll:true})};
 }
 </script>
 </body>
