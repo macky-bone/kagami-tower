@@ -45,7 +45,23 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor
   #how{margin:8px 0 0;font-size:15px}#title{margin:10px 0 16px;font-size:18px;font-weight:900}
   #card button{background:var(--red);color:#fff;border-radius:26px;padding:0 30px;min-height:52px;font-size:18px;font-weight:900}
   </style>
-  <div id="end" hidden><div id="card" role="dialog" aria-label="結果"><h2 id="h"></h2><p id="pts"></p><p id="how"></p><p id="title"></p><button id="again">もう一回</button></div></div>
+  <div id="end" hidden><div id="card" role="dialog" aria-label="結果"><h2 id="h"></h2><p id="pts"></p><p id="how"></p><p id="title"></p><div class="row"><button id="shot">写真を撮る</button><button id="again">もう一回</button></div></div></div>
+  <style>
+  #card .row{display:flex;gap:10px;justify-content:center}
+  #card .row button{padding:0 18px;font-size:17px;flex:0 1 auto}
+  #card #shot{background:var(--gold);color:var(--ink)}
+  #flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+  #flash.on{animation:fl .5s}
+  @keyframes fl{0%{opacity:.95}100%{opacity:0}}
+  #photo{position:absolute;inset:0;z-index:5;background:rgba(58,22,20,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:14px}
+  #photo img{min-height:0;max-width:100%;max-height:calc(100% - 110px);border:8px solid #fff;border-radius:4px;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
+  #photo p{margin:0;color:#fff;text-align:center;min-height:1.4em}
+  #photo div{display:flex;gap:10px}
+  #photo button{border-radius:24px;padding:0 24px;min-height:48px;background:var(--paper)}
+  #photo #keep{background:var(--gold);font-weight:900}
+  </style>
+  <div id="flash"></div>
+  <div id="photo" role="dialog" aria-label="撮れた写真" hidden><img id="pic" alt="完成した鏡餅の写真"><p id="msg" role="status"></p><div><button id="keep">保存する</button><button id="shut">とじる</button></div></div>
 </main>
 
 <style>
@@ -126,14 +142,40 @@ function buttons(){
 function finish(ok){
  const n=pile.filter(b=>!b.g.mikan).length,cm=ok?Math.round(-top()/CM):lastCm,base=cm+perfect*5,p=ok?base*2:base;
  const T=[[0,'まだ、ただのお餅です'],[50,'おうちに飾れる鏡餅'],[100,'ご近所で評判の鏡餅'],[180,'町内一の鏡餅'],[280,'神社に飾れる鏡餅'],[420,'日本一の鏡餅'],[600,'富士山もびっくりの鏡餅']];
- $('h').textContent=ok?'鏡餅、完成！':'くずれちゃった…';$('pts').innerHTML=p+'<small>点</small>';
+ $('shot').hidden=!ok;result=`${n}段　${cm}cm　${p}点`;$('h').textContent=ok?'鏡餅、完成！':'くずれちゃった…';$('pts').innerHTML=p+'<small>点</small>';
  buttons();$('how').textContent=ok?`（高さ${cm}＋ぴったり${perfect*5}）×2`:`高さ${cm}＋ぴったり${perfect*5}`;
- $('title').textContent=(p>best&&p>0?'新記録！ ':'')+T.filter(q=>p>=q[0]).at(-1)[1];
+ rank=T.filter(q=>p>=q[0]).at(-1)[1];$('title').textContent=(p>best&&p>0?'新記録！ ':'')+rank;
  if(p>best){best=p;keep('kagami-best',p)}$('best').textContent=best;if(ok)$('cm').textContent=cm;
  if(ok){say('お見事！');note([0,4,7,12,16]);if(!calm)conf=Array.from({length:90},()=>({x:R(0,1),y:R(-.9,0),v:R(.16,.34),p:R(0,6),k:Math.random()*4|0}))}
  const now=eng;setTimeout(()=>{if(eng===now){$('end').hidden=false;$('again').focus({preventScroll:true})}},ok?2400:0);
 }
 function say(t){const e=$('say');e.textContent=t;e.classList.remove('on');void e.offsetWidth;e.classList.add('on')}
+
+/* ---------- 写真 ---------- */
+let result='',rank='',blob=null,url='',dl=null;
+window.claude?.use?.('downloads').then(d=>dl=d).catch(()=>{});   // Claudeの中で開いたときの保存機能
+$('shot').onclick=()=>{
+ $('flash').classList.remove('on');void $('flash').offsetWidth;$('flash').classList.add('on');note([12,16]);
+ const o=document.createElement('canvas'),g=o.getContext('2d'),w=o.width=cv.width,bar=Math.round(Math.min(w*.26,cv.height*.2));o.height=cv.height+bar;
+ g.drawImage(cv,0,0);g.fillStyle='#c8302b';g.fillRect(0,cv.height,w,bar);g.fillStyle='#f3b93f';g.fillRect(0,cv.height,w,Math.max(3,bar*.035));
+ // 称号を大きく、その下に段数・高さ・点数
+ g.textAlign='center';g.textBaseline='middle';
+ const line=(t,z,y,col)=>{const ft=v=>`${v}px "Yusei Magic","Zen Maru Gothic",sans-serif`;g.font=ft(z);z*=Math.min(1,w*.92/g.measureText(t).width);g.font=ft(z);g.fillStyle=col;g.fillText(t,w/2,cv.height+y)};
+ line(rank,bar*.36,bar*.37,'#ffe08a');line('鏡もちタワー　'+result,bar*.22,bar*.75,'#fff6e6');
+ o.toBlob(b=>{blob=b;$('keep').hidden=!b;if(b){if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(b);$('pic').src=url;$('msg').textContent='撮れました！'}else $('msg').textContent='うまく撮れませんでした。もう一度ためしてください';$('photo').hidden=false;(b?$('keep'):$('shut')).focus({preventScroll:true})},'image/png');
+};
+const shut=()=>{$('photo').hidden=true;$('shot').focus({preventScroll:true})};$('shut').onclick=shut;
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('photo').hidden)shut()});
+$('keep').onclick=async()=>{
+ const d=new Date(),q=n=>String(n).padStart(2,'0'),fn=`kagami-tower-${d.getFullYear()}${q(d.getMonth()+1)}${q(d.getDate())}-${q(d.getHours())}${q(d.getMinutes())}${q(d.getSeconds())}.png`;
+ const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1),hand='画像を長押し（パソコンは右クリック）して保存してください';
+ try{
+  if(window.claude){if(!dl){$('msg').textContent=hand;return}await dl.save({filename:fn,data:blob});$('msg').textContent='保存しました';return}
+  const f=new File([blob],fn,{type:'image/png'});
+  if(ios&&navigator.canShare?.({files:[f]})){await navigator.share({files:[f]});$('msg').textContent='';return}
+  const a=document.createElement('a');a.href=url;a.download=fn;document.body.append(a);a.click();a.remove();$('msg').textContent='ダウンロードに保存しました';
+ }catch(e){$('msg').textContent=e?.name==='AbortError'?'':hand}
+};
 
 /* ---------- 音 ---------- */
 let ac;const au=()=>{if(!sound)return null;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();return ac}catch(e){return null}};
