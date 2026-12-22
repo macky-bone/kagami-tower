@@ -180,9 +180,12 @@ function finish(ok){
 function say(t){const e=$('say');e.textContent=t;e.classList.remove('on');void e.offsetWidth;e.classList.add('on')}
 
 /* ---------- 写真 ---------- */
+// 画像に使う文字のフォントを、全部読み込んでから描く（一部の字だけ別の書体になるのを防ぐ）
+const fonts=(...a)=>Promise.race([Promise.all(a.map(([f,t])=>document.fonts.load(f,t).catch(()=>{}))),new Promise(r=>setTimeout(r,4000))]);
 let result='',rank='',blob=null,url='',dl=null;
 window.claude?.use?.('downloads').then(d=>dl=d).catch(()=>{});   // Claudeの中で開いたときの保存機能
-$('shot').onclick=()=>{
+$('shot').onclick=async()=>{
+ await fonts(['40px "Yusei Magic"',rank+'鏡もちタワー　'+result+'0123456789']);
  $('flash').classList.remove('on');void $('flash').offsetWidth;$('flash').classList.add('on');note([12,16]);
  const o=document.createElement('canvas'),g=o.getContext('2d'),w=o.width=cv.width,bar=Math.round(Math.min(w*.26,cv.height*.2));o.height=cv.height+bar;
  g.drawImage(cv,0,0);g.fillStyle='#c8302b';g.fillRect(0,cv.height,w,bar);g.fillStyle='#f3b93f';g.fillRect(0,cv.height,w,Math.max(3,bar*.035));
